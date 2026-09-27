@@ -22,7 +22,6 @@ Bu proje statiktir ve herhangi bir kurulum gerektirmez.
 ## ❤️ Teşekkürler
 Bu projenin geliştirilmesinde şu kaynaklardan faydalanılmıştır:
 - [iNaturalist](https://www.inaturalist.org/) (Veri ve Ses Kayıtları)
-- [Public APIs](https://github.com/public-apis/public-apis)
 - OpenClaw & Google Gemini (Yazılım Mimarisi)
 
 ---
