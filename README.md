@@ -26,3 +26,10 @@ Bu projenin geliştirilmesinde şu kaynaklardan faydalanılmıştır:
 
 ---
 MIT Lisansı ile lisanslanmıştır.
+
+
+---
+
+## 🧩 Proje Hakkında
+
+Bu uygulama, [VibeCodedApps](https://github.com/melihkarasu/VibeCodedApps) mikro uygulama koleksiyonunun bir parçası olarak üretilmiş açık kaynak standalone sürümdür.
