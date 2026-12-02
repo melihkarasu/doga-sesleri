@@ -1,3 +1,13 @@
+/* Standalone Runtime Shim (doga-sesleri) — zero-backend, zero-login, localStorage-only via VibeRuntime */
+window.__VIBE_STANDALONE__ = true;
+window.__VIBE_APP_ID__ = "doga-sesleri";
+if (typeof window.isLoggedIn !== 'function') window.isLoggedIn = function () { return false; };
+if (typeof window.getCurrentUser !== 'function') window.getCurrentUser = function () { return null; };
+if (typeof window.syncAppUserData !== 'function') window.syncAppUserData = async function () { return null; };
+if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async function (aid, k, v) {
+  return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
+};
+
 const SHELF_KEY = '***';
         let currentRecordings = [];
         let activeSoundUrl = null;
@@ -121,18 +131,16 @@ const SHELF_KEY = '***';
                   </button>
                 </div>
 
-                <h3 class="font-bold text-sm text-mistral-ink group-hover:text-emerald-400 transition truncate">${b.commonName}</h3>
-                <p class="text-xs text-emerald-400/90 font-mono italic truncate mt-0.5">${b.sciName}</p>
-                <p class="text-[11px] text-mistral-slate truncate mt-1">📍 ${b.place}</p>
+                <h3 class="font-bold text-sm text-mistral-ink group-hover:text-emerald-700 transition truncate">${b.commonName}</h3>
+                <p class="text-xs text-emerald-700 font-mono italic truncate mt-0.5">${b.sciName}</p>
+                <p class="text-[11px] text-mistral-slate truncate mt-1">${b.place}</p>
               </div>
 
               <div class="pt-3 border-t border-mistral-hairline flex items-center justify-between mt-3 text-xs">
-                <button onclick="playBirdSound('${b.soundUrl}', '${b.commonName.replace(/'/g, "\\\\'")}', '${b.sciName.replace(/'/g, "\\\\'")}', '${b.place.replace(/'/g, "\\\\'")}', '${b.photo}')" class="text-emerald-400 hover:underline font-bold">
+                <button onclick="playBirdSound('${b.soundUrl}', '${b.commonName.replace(/'/g, "\\\\'")}', '${b.sciName.replace(/'/g, "\\\\'")}', '${b.place.replace(/'/g, "\\\\'")}', '${b.photo}')" class="text-emerald-700 hover:underline font-bold">
                   Sesi Çal &rarr;
                 </button>
-                <button onclick="saveToNatureShelf('${b.commonName.replace(/'/g, "\\\\'")}', '${b.sciName.replace(/'/g, "\\\\'")}', '${b.place.replace(/'/g, "\\\\'")}', '${b.photo}', '${b.soundUrl}')" class="p-1.5 text-mistral-slate hover:text-amber-400 transition" title="Doğa Defterime Kaydet">
-                  🔖
-                </button>
+                <button onclick="saveToNatureShelf('${b.commonName.replace(/'/g, "\\\\'")}', '${b.sciName.replace(/'/g, "\\\\'")}', '${b.place.replace(/'/g, "\\\\'")}', '${b.photo}', '${b.soundUrl}')" class="p-1.5 text-mistral-slate hover:text-amber-400 transition" title="Doğa Defterime Kaydet"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
               </div>
             </div>
           `).join('');
@@ -149,7 +157,7 @@ const SHELF_KEY = '***';
             console.warn('Ses kaynağı yüklenemedi:', audio.src);
             document.getElementById('player-badge-type').innerText = 'Hata';
             document.getElementById('btn-master-play').innerText = '▶';
-            showToast('⚠️ Ses dosyası yüklenemedi veya format desteklenmiyor.');
+            showToast('Ses dosyası yüklenemedi veya format desteklenmiyor.');
           };
 
           audio.src = url;
@@ -159,7 +167,7 @@ const SHELF_KEY = '***';
           document.getElementById('player-bird-place').innerText = place;
           document.getElementById('player-bird-img').src = photo;
           document.getElementById('player-badge-type').innerText = 'Çalıyor';
-          document.getElementById('btn-master-play').innerText = '⏸';
+          document.getElementById('btn-master-play').innerText = '';
           document.getElementById('visualizer-idle-text').classList.add('hidden');
 
           const playPromise = audio.play();
@@ -173,7 +181,7 @@ const SHELF_KEY = '***';
           }
 
           startVisualizer();
-          showToast(`🎵 Çalıyor: ${name}`);
+          showToast(`Çalıyor: ${name}`);
         }
 
         function toggleAudioPlay() {
@@ -189,7 +197,7 @@ const SHELF_KEY = '***';
                 showToast('Ses başlatılamadı.');
               });
             }
-            btn.innerText = '⏸';
+            btn.innerText = '';
             document.getElementById('player-badge-type').innerText = 'Çalıyor';
             document.getElementById('visualizer-idle-text').classList.add('hidden');
             startVisualizer();
@@ -316,7 +324,7 @@ const SHELF_KEY = '***';
           document.getElementById('player-bird-place').innerText = quizTargetBird.place;
           document.getElementById('player-bird-img').src = 'https://images.unsplash.com/photo-1555169062-013468b47731?w=500&auto=format&fit=crop&q=80';
           document.getElementById('player-badge-type').innerText = 'Quiz Sesi';
-          document.getElementById('btn-master-play').innerText = '⏸';
+          document.getElementById('btn-master-play').innerText = '';
           document.getElementById('visualizer-idle-text').classList.add('hidden');
 
           const playPromise = audio.play();
@@ -327,7 +335,7 @@ const SHELF_KEY = '***';
             });
           }
           startVisualizer();
-          showToast('🎵 Quiz sesi çalıyor...');
+          showToast('Quiz sesi çalıyor...');
         }
 
         function handleQuizAnswer(selectedId) {
@@ -338,9 +346,9 @@ const SHELF_KEY = '***';
 
           if (isCorrect) {
             btn.className = 'p-3 rounded-2xl bg-emerald-600 border border-emerald-400 text-xs font-bold text-white transition text-center';
-            fb.innerText = `🎉 TEBRİKLER! Doğru bildiniz: ${quizTargetBird.commonName}`;
-            fb.className = 'text-xs font-bold text-emerald-400';
-            showToast('✓ Harika bir doğa kulağı!');
+            fb.innerText = `TEBRİKLER! Doğru bildiniz: ${quizTargetBird.commonName}`;
+            fb.className = 'text-xs font-bold text-emerald-700';
+            showToast('Harika bir doğa kulağı!');
           } else {
             btn.className = 'p-3 rounded-2xl bg-rose-600 border border-rose-400 text-xs font-bold text-white transition text-center';
             fb.innerText = `Yanlış! Doğru cevap: ${quizTargetBird.commonName}`;
@@ -376,7 +384,7 @@ const SHELF_KEY = '***';
 
           localStorage.setItem(SHELF_KEY, JSON.stringify(shelf));
           renderNatureShelf();
-          showToast(`✓ "${commonName}" doğa defterinize eklendi!`);
+          showToast(`"${commonName}" doğa defterinize eklendi!`);
         }
 
         function renderNatureShelf() {
@@ -395,13 +403,11 @@ const SHELF_KEY = '***';
             <div class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-500/40 transition flex items-center gap-3">
               <img src="${b.photo}" class="w-12 h-12 rounded-xl object-cover shrink-0 cursor-pointer shadow" onclick="playBirdSound('${b.soundUrl}', '${b.commonName}', '${b.sciName}', '${b.place}', '${b.photo}')">
               <div class="flex-1 min-w-0">
-                <h4 class="font-bold text-xs text-mistral-ink truncate cursor-pointer hover:text-emerald-400" onclick="playBirdSound('${b.soundUrl}', '${b.commonName}', '${b.sciName}', '${b.place}', '${b.photo}')">${b.commonName}</h4>
-                <p class="text-[10px] text-emerald-400/90 font-mono italic truncate">${b.sciName}</p>
+                <h4 class="font-bold text-xs text-mistral-ink truncate cursor-pointer hover:text-emerald-700" onclick="playBirdSound('${b.soundUrl}', '${b.commonName}', '${b.sciName}', '${b.place}', '${b.photo}')">${b.commonName}</h4>
+                <p class="text-[10px] text-emerald-700 font-mono italic truncate">${b.sciName}</p>
                 <span class="text-[9px] text-mistral-stone">${b.date}</span>
               </div>
-              <button onclick="removeFromNatureShelf('${b.id}')" class="text-xs text-mistral-stone hover:text-rose-400 p-1 transition" title="Sil">
-                ✕
-              </button>
+              <button onclick="removeFromNatureShelf('${b.id}')" class="text-xs text-mistral-stone hover:text-rose-400 p-1 transition" title="Sil"><svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
           `).join('');
         }
@@ -426,12 +432,8 @@ const SHELF_KEY = '***';
           setTimeout(() => toast.classList.add('hidden'), 3500);
         }
 
-        
-
-
-document.addEventListener('DOMContentLoaded', () => {
-    console.log('Doga Sesleri initialized');
-    fetchBirdSounds('Luscinia megarhynchos', 'Bülbül');
-    renderNatureShelf();
-    startBirdQuiz();
-});
+        document.addEventListener('DOMContentLoaded', () => {
+          fetchBirdSounds('Luscinia megarhynchos', 'Bülbül');
+          renderNatureShelf();
+          startBirdQuiz();
+        });
