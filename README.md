@@ -3,6 +3,7 @@
 Bu uygulama, yabani kuş seslerini keşfetmek, spektrum dalgalarını incelemek ve kuş türlerini tanımak için geliştirilmiş interaktif bir biyoakustik araçtır.
 
 ## ✨ Özellikler
+- **Canlı Demo:** https://melihkarasu.github.io/doga-sesleri/
 - **Kuş Sesi Arama:** iNaturalist Bioacoustics veri tabanı ile entegre çalışma kapasitesi.
 - **Canlı Spektrum Visualizer:** HTML5 Canvas ile ses dalgalarının gerçek zamanlı simülasyonu.
 - **Kulak Testi (Mini Quiz):** Duyulan sesin hangi kuşa ait olduğunu tahmin etme oyunu.
@@ -15,6 +16,7 @@ Bu proje statiktir ve herhangi bir kurulum gerektirmez.
 2. `index.html` dosyasını herhangi bir modern tarayıcıda açın.
 
 ## 🛠️ Teknolojiler
+- **API Source:** iNaturalist Bioacoustics API (api.inaturalist.org)
 - **Frontend:** HTML5, CSS3 (Tailwind CSS), JavaScript (ES6+)
 - **API:** iNaturalist Open Data / Bioacoustics Archive
 - **Visuals:** HTML5 Canvas API
