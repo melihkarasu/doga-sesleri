@@ -8,7 +8,16 @@ if (typeof window.saveAppUserData !== 'function') window.saveAppUserData = async
   return window.VibeRuntime ? window.VibeRuntime.storage.set(aid, k, v) : false;
 };
 
-const SHELF_KEY = '***';
+const SHELF_KEY = 'vibe_doga_notebook';
+function isDogaStandalone() {
+  if (typeof window !== 'undefined' && window.__VIBE_STANDALONE__ === true) return true;
+  if (typeof window !== 'undefined' && window.VibeRuntime && window.VibeRuntime.isStandalone === true) return true;
+  try {
+    const h = (window.location && window.location.hostname) || '';
+    const p = (window.location && window.location.protocol) || '';
+    return p === 'file:' || h.endsWith('.github.io');
+  } catch (_) { return false; }
+}
 // XSS Prevention: HTML escape utility
 function escapeHtml(str) {
     return String(str ?? '')
@@ -82,8 +91,35 @@ function escapeHtml(str) {
           document.getElementById('results-headline').innerText = `"${title}" Kayıtları`;
 
           try {
-            const res = await fetch(`/api/doga/sounds?q=${encodeURIComponent(query)}`);
-            const data = await res.json();
+            let data;
+            if (isDogaStandalone()) {
+              const cleanQ = String(query || '').replace(/[^a-zA-Z0-9\s\-_]/g, '').slice(0, 50).trim();
+              let url = 'https://api.inaturalist.org/v1/observations?taxon_name=Aves&has[]=sounds&quality_grade=research&per_page=12';
+              if (cleanQ) url += `&q=${encodeURIComponent(cleanQ)}`;
+              const res = await fetch(url);
+              if (!res.ok) throw new Error('iNaturalist yanıt vermedi');
+              const raw = await res.json();
+              const results = [];
+              (raw.results || []).forEach(item => {
+                const sounds = item.sounds || [];
+                const photos = item.photos || [];
+                const taxon = item.taxon || {};
+                if (sounds.length > 0 && sounds[0].file_url) {
+                  results.push({
+                    id: 'ina_' + item.id,
+                    commonName: taxon.preferred_common_name || item.species_guess || 'Kuş Türü',
+                    sciName: taxon.name || 'Aves',
+                    place: item.place_guess || 'Doğal Yaşam Alanı',
+                    photo: (photos.length > 0 && photos[0].url) ? photos[0].url.replace('square', 'medium') : 'https://images.unsplash.com/photo-1555169062-013468b47731?w=500&auto=format&fit=crop&q=80',
+                    soundUrl: sounds[0].file_url
+                  });
+                }
+              });
+              data = { success: true, results };
+            } else {
+              const res = await fetch(`/api/doga/sounds?q=${encodeURIComponent(query)}`);
+              data = await res.json();
+            }
 
             if (data && data.results && data.results.length > 0) {
               currentRecordings = data.results;
@@ -117,7 +153,7 @@ function escapeHtml(str) {
           const grid = document.getElementById('birds-grid');
           if (show) {
             spin.classList.remove('hidden');
-            grid.innerHTML = '';
+            grid.replaceChildren();
             document.getElementById('results-count').innerText = 'Aranıyor...';
           } else {
             spin.classList.add('hidden');
@@ -129,31 +165,31 @@ function escapeHtml(str) {
           const grid = document.getElementById('birds-grid');
           document.getElementById('results-count').innerText = `${list.length} ses kaydı listelendi`;
 
-          grid.innerHTML = list.map((b, idx) => `
+          window.vibeSetHTML(grid, list.map((b, idx) => `
             <div class="bird-card p-4 rounded-3xl bg-white border border-mistral-hairline hover:border-emerald-500/50 transition-all duration-300 shadow-xl flex flex-col justify-between group">
               <div>
                 <div class="relative w-full aspect-[4/3] rounded-2xl overflow-hidden mb-3 bg-white shadow">
-                  <img src="${b.photo}" alt="${b.commonName}" loading="lazy" class="bird-img w-full h-full object-cover transition-transform duration-500">
-                  <button data-vibe-onclick="playBirdSound|t:${b.soundUrl}|t:${b.commonName}|t:${b.sciName}|t:${b.place}|t:${b.photo}" class="absolute inset-0 bg-black/40 hover:bg-black/20 flex items-center justify-center transition">
+                  <img src="${/^https?:\/\//i.test(String(b.photo || '')) ? escapeHtml(b.photo) : ''}" alt="${escapeHtml(b.commonName)}" loading="lazy" class="bird-img w-full h-full object-cover transition-transform duration-500">
+                  <button data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}" class="absolute inset-0 bg-black/40 hover:bg-black/20 flex items-center justify-center transition">
                     <span class="w-12 h-12 rounded-2xl bg-emerald-500 text-slate-950 flex items-center justify-center font-black text-lg shadow-xl transform group-hover:scale-110 transition">
                       ▶
                     </span>
                   </button>
                 </div>
 
-                <h3 class="font-bold text-sm text-mistral-ink group-hover:text-emerald-700 transition truncate">${b.commonName}</h3>
-                <p class="text-xs text-emerald-700 font-mono italic truncate mt-0.5">${b.sciName}</p>
-                <p class="text-[11px] text-mistral-slate truncate mt-1">${b.place}</p>
+                <h3 class="font-bold text-sm text-mistral-ink group-hover:text-emerald-700 transition truncate">${escapeHtml(b.commonName)}</h3>
+                <p class="text-xs text-emerald-700 font-mono italic truncate mt-0.5">${escapeHtml(b.sciName)}</p>
+                <p class="text-[11px] text-mistral-slate truncate mt-1">${escapeHtml(b.place)}</p>
               </div>
 
               <div class="pt-3 border-t border-mistral-hairline flex items-center justify-between mt-3 text-xs">
-                <button data-vibe-onclick="playBirdSound|t:${b.soundUrl}|t:${b.commonName}|t:${b.sciName}|t:${b.place}|t:${b.photo}" class="text-emerald-700 hover:underline font-bold">
+                <button data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}" class="text-emerald-700 hover:underline font-bold">
                   Sesi Çal &rarr;
                 </button>
-                <button data-vibe-onclick="saveToNatureShelf|t:${b.commonName}|t:${b.sciName}|t:${b.place}|t:${b.photo}|t:${b.soundUrl}" class="p-1.5 text-mistral-slate hover:text-amber-400 transition" title="Doğa Defterime Kaydet"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
+                <button data-vibe-onclick="saveToNatureShelf|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}|${window.vibeEncodeToken(b.soundUrl)}" class="p-1.5 text-mistral-slate hover:text-amber-400 transition" title="Doğa Defterime Kaydet"><svg class="w-4 h-4 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button>
               </div>
             </div>
-          `).join('');
+          `).join(''));
         }
 
         // 3. Ses Çalma & Bioakustik Spektrum Visualizer (AudioContext Bağımsız Güvenli Oynatıcı)
@@ -177,7 +213,7 @@ function escapeHtml(str) {
           document.getElementById('player-bird-place').innerText = place;
           document.getElementById('player-bird-img').src = photo;
           document.getElementById('player-badge-type').innerText = 'Çalıyor';
-          document.getElementById('btn-master-play').innerText = '';
+          document.getElementById('btn-master-play').innerText = '⏸';
           document.getElementById('visualizer-idle-text').classList.add('hidden');
 
           const playPromise = audio.play();
@@ -207,7 +243,7 @@ function escapeHtml(str) {
                 showToast('Ses başlatılamadı.');
               });
             }
-            btn.innerText = '';
+            btn.innerText = '⏸';
             document.getElementById('player-badge-type').innerText = 'Çalıyor';
             document.getElementById('visualizer-idle-text').classList.add('hidden');
             startVisualizer();
@@ -311,11 +347,11 @@ function escapeHtml(str) {
           document.getElementById('quiz-feedback').innerText = '';
           const container = document.getElementById('quiz-options-container');
 
-          container.innerHTML = options.map(opt => `
-            <button data-vibe-onclick="handleQuizAnswer|t:${opt.id} id="q-opt-${opt.id}" class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-400 text-xs font-bold text-white transition text-center">
-              ${opt.commonName}
+          window.vibeSetHTML(container, options.map(opt => `
+            <button data-vibe-onclick="handleQuizAnswer|${window.vibeEncodeToken(opt.id)}" id="q-opt-${opt.id}" class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-400 text-xs font-bold text-white transition text-center">
+              ${escapeHtml(opt.commonName)}
             </button>
-          `).join('');
+          `).join(''));
 
           playQuizAudio();
         }
@@ -334,7 +370,7 @@ function escapeHtml(str) {
           document.getElementById('player-bird-place').innerText = quizTargetBird.place;
           document.getElementById('player-bird-img').src = 'https://images.unsplash.com/photo-1555169062-013468b47731?w=500&auto=format&fit=crop&q=80';
           document.getElementById('player-badge-type').innerText = 'Quiz Sesi';
-          document.getElementById('btn-master-play').innerText = '';
+          document.getElementById('btn-master-play').innerText = '⏸';
           document.getElementById('visualizer-idle-text').classList.add('hidden');
 
           const playPromise = audio.play();
@@ -403,23 +439,23 @@ function escapeHtml(str) {
           const shelf = getNatureShelf();
 
           if (shelf.length === 0) {
-            grid.innerHTML = '';
+            grid.replaceChildren();
             empty.classList.remove('hidden');
             return;
           }
 
           empty.classList.add('hidden');
-          grid.innerHTML = shelf.map(b => `
+          window.vibeSetHTML(grid, shelf.map(b => `
             <div class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-500/40 transition flex items-center gap-3">
-              <img src="${b.photo}" class="w-12 h-12 rounded-xl object-cover shrink-0 cursor-pointer shadow" data-vibe-onclick="playBirdSound|t:${b.soundUrl}|t:${b.commonName}|t:${b.sciName}|t:${b.place}|t:${b.photo}>
+              <img src="${b.photo}" class="w-12 h-12 rounded-xl object-cover shrink-0 cursor-pointer shadow" data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}">
               <div class="flex-1 min-w-0">
-                <h4 class="font-bold text-xs text-mistral-ink truncate cursor-pointer hover:text-emerald-700" data-vibe-onclick="playBirdSound|t:${b.soundUrl}|t:${b.commonName}|t:${b.sciName}|t:${b.place}|t:${b.photo}>${b.commonName}</h4>
-                <p class="text-[10px] text-emerald-700 font-mono italic truncate">${b.sciName}</p>
-                <span class="text-[9px] text-mistral-stone">${b.date}</span>
+                <h4 class="font-bold text-xs text-mistral-ink truncate cursor-pointer hover:text-emerald-700" data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}">${escapeHtml(b.commonName)}</h4>
+                <p class="text-[10px] text-emerald-700 font-mono italic truncate">${escapeHtml(b.sciName)}</p>
+                <span class="text-[9px] text-mistral-stone">${escapeHtml(b.date)}</span>
               </div>
-              <button data-vibe-onclick="removeFromNatureShelf|t:${b.id} class="text-xs text-mistral-stone hover:text-rose-400 p-1 transition" title="Sil"><svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+              <button data-vibe-onclick="removeFromNatureShelf|${window.vibeEncodeToken(b.id)}" class="text-xs text-mistral-stone hover:text-rose-400 p-1 transition" title="Sil"><svg class="w-3.5 h-3.5 inline-block shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
             </div>
-          `).join('');
+          `).join(''));
         }
 
         function removeFromNatureShelf(id) {
@@ -429,8 +465,8 @@ function escapeHtml(str) {
           renderNatureShelf();
         }
 
-        function clearSavedNature() {
-          if (!confirm('Doğa defterinizdeki tüm kayıtları silmek istediğinize emin misiniz?')) return;
+        async function clearSavedNature() {
+          if (!(await window.VibeRuntime.confirm('Doğa defterinizdeki tüm kayıtları silmek istediğinize emin misiniz?', { title: 'Defteri Temizle', confirmLabel: 'Tümünü Sil' }))) return;
           localStorage.removeItem(SHELF_KEY);
           renderNatureShelf();
         }
