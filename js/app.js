@@ -348,7 +348,7 @@ function escapeHtml(str) {
           const container = document.getElementById('quiz-options-container');
 
           window.vibeSetHTML(container, options.map(opt => `
-            <button data-vibe-onclick="handleQuizAnswer|${window.vibeEncodeToken(opt.id)}" id="q-opt-${opt.id}" class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-400 text-xs font-bold text-white transition text-center">
+            <button data-vibe-onclick="handleQuizAnswer|${window.vibeEncodeToken(opt.id)}" id="q-opt-${escapeHtml(opt.id)}" class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-400 text-xs font-bold text-white transition text-center">
               ${escapeHtml(opt.commonName)}
             </button>
           `).join(''));
@@ -447,7 +447,7 @@ function escapeHtml(str) {
           empty.classList.add('hidden');
           window.vibeSetHTML(grid, shelf.map(b => `
             <div class="p-3 rounded-2xl bg-white border border-mistral-hairline hover:border-emerald-500/40 transition flex items-center gap-3">
-              <img src="${b.photo}" class="w-12 h-12 rounded-xl object-cover shrink-0 cursor-pointer shadow" data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}">
+              <img src="${/^https?:\/\//i.test(String(b.photo || '')) ? escapeHtml(b.photo) : ''}" alt="${escapeHtml(b.commonName)}" class="w-12 h-12 rounded-xl object-cover shrink-0 cursor-pointer shadow" data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}">
               <div class="flex-1 min-w-0">
                 <h4 class="font-bold text-xs text-mistral-ink truncate cursor-pointer hover:text-emerald-700" data-vibe-onclick="playBirdSound|${window.vibeEncodeToken(b.soundUrl)}|${window.vibeEncodeToken(b.commonName)}|${window.vibeEncodeToken(b.sciName)}|${window.vibeEncodeToken(b.place)}|${window.vibeEncodeToken(b.photo)}">${escapeHtml(b.commonName)}</h4>
                 <p class="text-[10px] text-emerald-700 font-mono italic truncate">${escapeHtml(b.sciName)}</p>
